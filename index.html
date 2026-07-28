@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Finfluence — Demo carduri de fidelitate</title>
+<style>
+  :root{
+    --bg:#faf9f7; --surface:#ffffff; --tp:#1f2937; --ts:#6b7280; --tm:#9ca3af;
+    --border:#e6e4df; --brand:#6b4a2b; --cream:#f6ece2; --radius:10px;
+    --acc-bg:#e6f1fb; --acc-tx:#185fa5; --acc-fill:#378add;
+    --ok-bg:#e9f7ef; --ok-tx:#0f6e56; --warn-bg:#fdf3d6; --warn-tx:#8a6d1a;
+    --err-bg:#fcebeb; --err-tx:#a32d2d;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tp);line-height:1.6;padding:32px 16px}
+  .wrap{max-width:560px;margin:0 auto;text-align:center}
+  h1{font-size:26px;font-weight:600;color:var(--brand)}
+  .sub{color:var(--ts);font-size:15px;margin:6px 0 24px}
+  .seg{display:inline-flex;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;background:var(--surface);margin-bottom:20px}
+  .seg button{border:none;background:transparent;color:var(--ts);padding:9px 22px;font-size:14px;cursor:pointer}
+  .seg button.on{background:var(--brand);color:var(--cream)}
+  .phone{width:320px;margin:0 auto;border:9px solid #2b2b2b;border-radius:34px;overflow:hidden;background:var(--surface)}
+  #screen{min-height:500px}
+  .stamp{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px}
+  .btn{width:100%;border:none;border-radius:var(--radius);padding:12px;font-size:14px;cursor:pointer}
+  .btn-brand{background:var(--brand);color:var(--cream)}
+  .btn-acc{background:var(--acc-fill);color:#fff}
+  .btn-ghost{background:transparent;color:var(--ts);border:1px solid var(--border)}
+  input{width:100%;border:1px solid var(--border);border-radius:var(--radius);padding:11px;font-size:15px}
+  .reset{margin-top:18px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);color:var(--ts);padding:7px 16px;font-size:13px;cursor:pointer}
+  .foot{margin-top:26px;color:var(--tm);font-size:13px}
+  .qr{display:grid;grid-template-columns:repeat(9,1fr);gap:2px;width:100px;padding:8px;background:#fff;border-radius:8px;margin:8px auto;border:1px solid var(--border)}
+  .qr span{width:8px;height:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Finfluence</h1>
+  <p class="sub">Demo — cum arată cardul de fidelitate din ochii clientului și ai angajatului</p>
+
+  <div class="seg">
+    <button id="tab-client" class="on" onclick="setView('client')">👤 Client</button>
+    <button id="tab-staff" onclick="setView('staff')">🧑‍🍳 Angajat</button>
+  </div>
+
+  <div class="phone"><div id="screen"></div></div>
+  <button class="reset" onclick="resetDemo()">↻ Resetează demo-ul</button>
+  <p class="foot">Machetă de vizualizare · Finfluence · Oradea</p>
+</div>
+
+<script>
+var s={view:'client',step:'onboard',hasNumber:false,points:6,max:10,today:false,code:null,exp:0,granted:34};
+
+function fmt(ms){var t=Math.max(0,Math.ceil(ms/1000));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0');}
+function qr(){var o='<div class="qr">';for(var i=0;i<81;i++){o+='<span style="background:'+(Math.random()>0.45?'#111':'#fff')+'"></span>';}return o+'</div>';}
+function stamps(){var o='<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:9px;justify-items:center;margin:14px 0">';for(var i=0;i<10;i++){var f=i<s.points;o+='<div class="stamp" style="'+(f?'background:var(--brand);color:var(--cream)':'border:1.5px dashed #cbb8a6;color:#cbb8a6')+'">☕</div>';}return o+'</div>';}
+
+function onboard(){
+  return '<div style="background:var(--brand);color:var(--cream);padding:26px 16px;text-align:center">'+
+    '<div style="font-size:30px">☕</div>'+
+    '<div style="font-size:16px;font-weight:600;margin-top:4px">Cafeneaua Central</div>'+
+    '<div style="font-size:12px;opacity:.85">cardul tău de fidelitate</div></div>'+
+    '<div style="padding:20px 16px;text-align:left">'+
+    '<div style="font-size:15px;font-weight:600;margin-bottom:4px">Adaugă-ți numărul</div>'+
+    '<div style="font-size:13px;color:var(--ts);margin-bottom:12px">Ca să-ți vezi toate punctele într-un loc și să primești oferte.</div>'+
+    '<input id="tel" placeholder="07xx xxx xxx" inputmode="numeric">'+
+    '<label style="display:flex;gap:8px;align-items:flex-start;font-size:12px;color:var(--ts);margin:12px 0">'+
+    '<input type="checkbox" id="gdpr" style="width:auto;margin-top:3px"> Sunt de acord cu prelucrarea datelor (GDPR).</label>'+
+    '<button class="btn btn-brand" onclick="withNumber()">Continuă cu numărul</button>'+
+    '<button class="btn btn-ghost" style="margin-top:8px" onclick="skipNumber()">Poate mai târziu</button>'+
+    '</div>';
+}
+
+function clientCard(){
+  var badge=s.hasNumber
+    ?'<span style="background:var(--acc-bg);color:var(--acc-tx);font-size:11px;padding:2px 8px;border-radius:20px">✓ portofel unificat</span>'
+    :'<span style="background:#f0efec;color:var(--ts);font-size:11px;padding:2px 8px;border-radius:20px">card anonim</span>';
+  var head='<div style="background:var(--brand);color:var(--cream);padding:16px;text-align:center">'+
+    '<div style="width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;margin:0 auto 6px;font-size:20px">☕</div>'+
+    '<div style="font-size:15px;font-weight:600">Cafeneaua Central</div>'+
+    '<div style="font-size:12px;opacity:.85">Oradea · Piața Unirii</div>'+
+    '<div style="margin-top:8px">'+badge+'</div></div>';
+  var b='<div style="padding:14px 16px">';
+  if(s.points>=s.max){
+    b+='<div style="background:var(--ok-bg);color:var(--ok-tx);border-radius:12px;padding:14px;text-align:center;margin-bottom:8px"><div style="font-size:26px">🎁</div><div style="font-size:15px;font-weight:600">Cafea gratis!</div><div style="font-size:12px">Ai strâns 10 din 10</div></div>'+stamps()+
+      '<button class="btn btn-brand" onclick="redeem()">Revendică recompensa</button>';
+  }else{
+    b+='<div style="font-size:12px;color:var(--ts);text-align:center">Cafeaua ta gratuită</div>'+
+      '<div style="font-size:16px;font-weight:600;text-align:center">'+s.points+' / '+s.max+'</div>'+stamps();
+    if(s.code){
+      b+='<div style="background:var(--acc-bg);border-radius:12px;padding:12px;text-align:center;margin-bottom:10px">'+
+        '<div style="font-size:12px;color:var(--acc-tx)">Arată codul angajatului</div>'+
+        '<div style="font-size:28px;font-weight:600;letter-spacing:4px;color:var(--acc-tx)">'+s.code+'</div>'+qr()+
+        '<div style="font-size:12px;color:var(--acc-tx)">⏱ expiră în '+fmt(s.exp-Date.now())+'</div></div>';
+    }else{
+      b+='<button class="btn btn-brand" onclick="claim()">Revendică punct</button>';
+    }
+  }
+  b+='<div style="display:flex;gap:8px;align-items:center;background:var(--warn-bg);border-radius:8px;padding:9px 11px;margin-top:12px"><span>🏷️</span><span style="font-size:12px;color:var(--warn-tx)">Ofertă azi: -20% la prăjituri</span></div></div>';
+  return head+b;
+}
+
+function clientView(){return s.step==='onboard'?onboard():clientCard();}
+
+function staffView(){
+  var head='<div style="background:var(--acc-bg);padding:16px;display:flex;justify-content:space-between;align-items:center">'+
+    '<div style="text-align:left"><div style="font-size:14px;font-weight:600;color:var(--acc-tx)">Panou · Central</div><div style="font-size:12px;color:var(--acc-tx)">mod scanare</div></div>'+
+    '<div style="background:#fff;border-radius:20px;padding:4px 11px;font-size:12px;color:var(--ts)">👩 Ana</div></div>';
+  var b='<div style="padding:16px">'+
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px">'+
+      '<div style="background:var(--bg);border-radius:var(--radius);padding:10px;text-align:left"><div style="font-size:12px;color:var(--ts)">Clienți azi</div><div style="font-size:22px;font-weight:600">12</div></div>'+
+      '<div style="background:var(--bg);border-radius:var(--radius);padding:10px;text-align:left"><div style="font-size:12px;color:var(--ts)">Puncte acordate</div><div style="font-size:22px;font-weight:600">'+s.granted+'</div></div></div>'+
+    '<button class="btn btn-acc" onclick="scan()">⧉ Scanează codul clientului</button>'+
+    '<div id="res" style="margin-top:12px;min-height:56px"></div>'+
+    '<div style="display:flex;gap:8px;align-items:flex-start;color:var(--tm);text-align:left"><span>🔒</span><span style="font-size:12px">Doar angajatul logat poate acorda puncte. Toate scanările apar în panoul patronului.</span></div></div>';
+  return head+b;
+}
+
+function res(kind,msg){
+  var m={ok:['var(--ok-bg)','var(--ok-tx)'],warn:['var(--warn-bg)','var(--warn-tx)'],err:['var(--err-bg)','var(--err-tx)'],info:['var(--bg)','var(--ts)']}[kind];
+  var e=document.getElementById('res');
+  if(e)e.innerHTML='<div style="background:'+m[0]+';color:'+m[1]+';border-radius:var(--radius);padding:12px;font-size:13px;text-align:left">'+msg+'</div>';
+}
+
+function setView(v){s.view=v;document.getElementById('tab-client').className=v==='client'?'on':'';document.getElementById('tab-staff').className=v==='staff'?'on':'';render();}
+function withNumber(){var t=document.getElementById('tel').value,g=document.getElementById('gdpr').checked;if(!t){alert('Introdu un număr (orice, e demo).');return;}if(!g){alert('Bifează acordul GDPR.');return;}s.hasNumber=true;s.step='card';render();}
+function skipNumber(){s.hasNumber=false;s.step='card';render();}
+function claim(){if(s.points>=s.max)return;s.code=String(Math.floor(1000+Math.random()*9000));s.exp=Date.now()+300000;render();}
+function scan(){
+  if(s.points>=s.max){res('info','🎁 Clientul e la 10/10. Revendică recompensa din ecranul lui.');return;}
+  if(!s.code||Date.now()>s.exp){res('err','⚠️ Cod expirat sau inexistent. Cere clientului un cod nou.');return;}
+  if(s.today){res('warn','⏸️ Cooldown: clientul a primit deja un punct azi.');return;}
+  s.points++;s.today=true;s.code=null;s.granted++;
+  res('ok','✅ Valid. +1 punct → '+s.points+' / '+s.max+(s.points>=s.max?'  ·  recompensă deblocată!':''));render();
+}
+function redeem(){s.points=0;s.today=false;s.code=null;render();}
+function resetDemo(){s.step='onboard';s.hasNumber=false;s.points=6;s.today=false;s.code=null;s.granted=34;setView('client');}
+
+function render(){document.getElementById('screen').innerHTML=s.view==='client'?clientView():staffView();}
+setInterval(function(){if(s.code){if(Date.now()>s.exp){s.code=null;render();}else if(s.view==='client'&&s.step==='card')render();}},1000);
+render();
+</script>
+</body>
+</html>
